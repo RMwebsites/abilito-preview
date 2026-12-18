@@ -1,0 +1,8 @@
+node_modules/
+dist/
+.astro/
+
+# Internal / client source material: kept local, not published in the public repo
+PROJECT_NOTES.md
+Extras/
+Images/

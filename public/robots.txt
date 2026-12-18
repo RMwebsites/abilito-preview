@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://abilito.pt/sitemap-index.xml

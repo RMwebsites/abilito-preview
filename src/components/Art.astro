@@ -1,0 +1,21 @@
+---
+// Decorative line art traced from the brand illustrations (src/data/art.json).
+// Paths are ordered from the stem to the leaf tips, so `grow` can reveal them in turn.
+import art from '../data/art.json';
+
+interface Props {
+  name: keyof typeof art;
+  class?: string;
+  grow?: boolean;
+  /** Only for art that carries meaning (e.g. the "Jantar" lettering). */
+  label?: string;
+}
+// `rest` carries the parent's style-scope attribute, so parents can position the art
+const { name, class: className, grow = false, label, ...rest } = Astro.props;
+const { w, h, paths } = art[name];
+const a11y = label ? { role: 'img', 'aria-label': label } : { 'aria-hidden': 'true' as const };
+---
+
+<svg class:list={['art', { grow }, className]} viewBox={`0 0 ${w} ${h}`} width={w} height={h} {...a11y} {...rest}>
+  {paths.map((d, i) => <path d={d} style={grow ? `--i:${i}` : undefined} />)}
+</svg>

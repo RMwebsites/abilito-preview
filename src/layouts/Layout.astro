@@ -1,0 +1,81 @@
+---
+import '../styles/global.css';
+import { ui, homePath, withBase, type Lang } from '../i18n/ui';
+import { restaurant, openingHours } from '../data/restaurant';
+
+interface Props { lang: Lang }
+const { lang } = Astro.props;
+const t = ui[lang];
+// Absolute URL on the deployed site (domain + base path)
+const abs = (path: string) => new URL(path, Astro.site).href;
+// Set PUBLIC_NOINDEX=true for previews so search engines skip them
+const noindex = import.meta.env.PUBLIC_NOINDEX === 'true';
+
+const pageUrl = abs(homePath(lang));
+
+const dayNames = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+const jsonLd = {
+  '@context': 'https://schema.org',
+  '@type': 'Restaurant',
+  '@id': abs(withBase('/#restaurant')),
+  name: restaurant.fullName,
+  servesCuisine: ['Portuguese', 'Grill'],
+  telephone: restaurant.phone,
+  url: pageUrl,
+  image: abs(withBase('/og.png')),
+  hasMenu: pageUrl + '#menu',
+  sameAs: [restaurant.instagram],
+  acceptsReservations: true,
+  address: {
+    '@type': 'PostalAddress',
+    streetAddress: restaurant.address.line1,
+    postalCode: restaurant.address.postalCode,
+    addressLocality: restaurant.address.city,
+    addressCountry: 'PT',
+  },
+  geo: { '@type': 'GeoCoordinates', ...restaurant.geo },
+  openingHoursSpecification: openingHours.flatMap(({ day, slots }) =>
+    slots.map(([opens, closes]) => ({
+      '@type': 'OpeningHoursSpecification',
+      dayOfWeek: dayNames[day],
+      opens,
+      closes,
+    })),
+  ),
+};
+---
+
+<!doctype html>
+<html lang={lang === 'pt' ? 'pt-PT' : 'en'}>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{t['meta.title']}</title>
+    <meta name="description" content={t['meta.description']} />
+    <link rel="icon" href={withBase('/favicon.svg')} type="image/svg+xml" />
+    <link rel="apple-touch-icon" href={withBase('/apple-touch-icon.png')} />
+    <link rel="sitemap" href={withBase('/sitemap-index.xml')} />
+    {noindex && <meta name="robots" content="noindex, nofollow" />}
+    <meta name="theme-color" content="#f9f3ea" />
+
+    <link rel="canonical" href={pageUrl} />
+    <link rel="alternate" hreflang="pt-PT" href={abs(homePath('pt'))} />
+    <link rel="alternate" hreflang="en" href={abs(homePath('en'))} />
+    <link rel="alternate" hreflang="x-default" href={abs(homePath('pt'))} />
+
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content={pageUrl} />
+    <meta property="og:site_name" content={restaurant.fullName} />
+    <meta property="og:image" content={abs(withBase('/og.png'))} />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta property="og:title" content={t['meta.title']} />
+    <meta property="og:description" content={t['meta.description']} />
+    <meta property="og:locale" content={lang === 'pt' ? 'pt_PT' : 'en_GB'} />
+
+    <script type="application/ld+json" set:html={JSON.stringify(jsonLd)} />
+    <script is:inline>document.documentElement.classList.add('js');</script>
+  </head>
+  <body>
+    <slot />
+  </body>
+</html>

@@ -1,0 +1,481 @@
+---
+import { Picture } from 'astro:assets';
+import heroPhoto from '../assets/hero-steak.png';
+import Layout from '../layouts/Layout.astro';
+import BookingDialog from './BookingDialog.astro';
+import Art from './Art.astro';
+import { ui, languages, homePath, withBase, type Lang } from '../i18n/ui';
+import { restaurant, openingHours, announcement } from '../data/restaurant';
+import { menu } from '../data/menu';
+
+interface Props { lang: Lang }
+const { lang } = Astro.props;
+const t = ui[lang];
+
+// Monday-first order for display
+const week = [1, 2, 3, 4, 5, 6, 0].map((d) => openingHours.find((h) => h.day === d)!);
+// Lunch and dinner sittings for the booking box, taken from the opening hours
+const sittings = (['lunch', 'dinner'] as const).map((meal) => {
+  const isMeal = ([from]: [string, string]) => (from >= '18:00') === (meal === 'dinner');
+  const days = week.filter((h) => h.slots.some(isMeal));
+  return {
+    name: t[`meal.${meal}`],
+    days: `${t.days[days[0].day]} ${t['days.to']} ${t.days[days.at(-1)!.day]}`,
+    time: days[0].slots.find(isMeal)!.join('–'),
+  };
+});
+const year = new Date().getFullYear();
+---
+
+<Layout lang={lang}>
+  {announcement && (
+    <div class="announce" data-from={announcement.from} data-until={announcement.until}>
+      <p class="wrap">{announcement[lang]}</p>
+    </div>
+  )}
+
+  <header class="site-header" id="top">
+    <div class="wrap header-inner">
+      <a class="brand" href={homePath(lang)}>
+        <picture>
+          <source media="(max-width: 1020px)" srcset={withBase('/logo-header-small.svg')} width="1130" height="414" />
+          <img src={withBase('/logo-header.svg')} alt={restaurant.fullName} width="1234" height="414" />
+        </picture>
+      </a>
+
+      <nav id="site-nav" class="site-nav" aria-label={t['nav.label']}>
+        <a href="#menu">{t['nav.menu']}</a>
+        <a href="#sobre">{t['nav.about']}</a>
+        <a href="#galeria">{t['nav.gallery']}</a>
+        <a href="#visite">{t['nav.visit']}</a>
+        <button class="btn btn-primary" data-open-booking>{t['cta.book']}</button>
+      </nav>
+
+      <nav class="lang-switch" aria-label={t['nav.language']}>
+        {Object.entries(languages).map(([code, { label, name, tag }]) => (
+          <a
+            href={homePath(code as Lang)}
+            hreflang={tag}
+            lang={tag}
+            aria-label={`${label} – ${name}`}
+            aria-current={code === lang ? 'page' : undefined}
+          >{label}</a>
+        ))}
+      </nav>
+
+      <button class="nav-toggle" aria-expanded="false" aria-controls="site-nav" aria-label={t['nav.toggle']}>
+        <span></span><span></span>
+      </button>
+    </div>
+  </header>
+
+  <main>
+    <!-- HERO -->
+    <section class="hero on-wine">
+      <div class="hero-text">
+        <Art name="ramo-a" class="hero-art" grow />
+        <h1>{t['hero.title']}</h1>
+        <p class="lead">{t['hero.lead']}</p>
+        <div class="hero-ctas">
+          <button class="btn btn-invert" data-open-booking>{t['cta.book']}</button>
+          <a class="btn" href="#menu">{t['cta.menu']}</a>
+        </div>
+      </div>
+      <!-- TODO: swap for a real photo of the restaurant's own dish (at least 1600px wide) -->
+      <Picture
+        src={heroPhoto}
+        alt={t['hero.photoAlt']}
+        formats={['avif', 'webp']}
+        fallbackFormat="jpg"
+        widths={[400, heroPhoto.width]}
+        sizes="(max-width: 860px) 100vw, 47vw"
+        loading="eager"
+        fetchpriority="high"
+        pictureAttributes={{ class: 'hero-photo' }}
+      />
+    </section>
+
+    <!-- ABOUT -->
+    <section class="section about" id="sobre">
+      <Art name="folhas" class="about-leaves" grow />
+      <div class="wrap about-grid">
+        <div class="about-art">
+          <div class="photo-ph"><span>{t['gallery.photo']}</span></div>
+        </div>
+        <div>
+          <span class="kicker">{t['about.kicker']}</span>
+          <h2 class="section-title">{t['about.title']}</h2>
+          <hr class="rule" />
+          <p>{t['about.p1']}</p>
+          <p>{t['about.p2']}</p>
+          <div class="fishes" aria-hidden="true">
+            <Art name="peixe-a" class="fish-a" />
+            <Art name="onda-a" class="wave-a" />
+            <Art name="peixe-b" class="fish-b" />
+            <Art name="onda-b" class="wave-b" />
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- MENU -->
+    <section class="section menu" id="menu">
+      <Art name="oliveira" class="menu-olive" grow />
+      <Art name="alecrim" class="menu-rosemary" grow />
+      <div class="wrap">
+        <div class="center">
+          <span class="kicker">{t['menu.kicker']}</span>
+          <h2 class="section-title">{t['menu.title']}</h2>
+          <hr class="rule" />
+        </div>
+
+        <div class="menu-grid">
+          {menu.map((cat) => (
+            <div class="menu-cat">
+              <h3>{cat.title[lang]}</h3>
+              <ul>
+                {cat.dishes.map((d) => (
+                  <li>
+                    <div class="dish-line">
+                      <span class="dish-name">{d.name[lang]}</span>
+                      <span class="dots" aria-hidden="true"></span>
+                      <span class="dish-price">{d.price} €</span>
+                    </div>
+                    {d.desc && <p class="dish-desc">{d.desc[lang]}</p>}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ))}
+        </div>
+        <p class="menu-note center">{t['menu.note']}</p>
+      </div>
+    </section>
+
+    <!-- GALLERY -->
+    <section class="section gallery" id="galeria">
+      <div class="wrap">
+        <div class="center">
+          <span class="kicker">{t['gallery.kicker']}</span>
+          <h2 class="section-title">{t['gallery.title']}</h2>
+          <hr class="rule" />
+        </div>
+        <!-- TODO: replace placeholders with real photos in /public/gallery -->
+        <div class="gallery-grid">
+          {Array.from({ length: 6 }).map((_, i) => (
+            <div class={`photo-ph g${i}`}><span>{t['gallery.photo']} {i + 1}</span></div>
+          ))}
+          <Art name="bife" class="gallery-steak" />
+        </div>
+        <div class="center gallery-cta">
+          <a class="btn" href={restaurant.instagram} target="_blank" rel="noopener">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="1" fill="currentColor"/></svg>
+            {t['gallery.follow']}
+          </a>
+        </div>
+      </div>
+    </section>
+
+    <!-- VISIT -->
+    <section class="section visit" id="visite">
+      <Art name="ramo-b" class="visit-branch" grow />
+      <div class="wrap">
+        <div class="center">
+          <span class="kicker">{t['visit.kicker']}</span>
+          <h2 class="section-title">{t['visit.title']}</h2>
+          <hr class="rule" />
+        </div>
+
+        <div class="visit-grid">
+          <div class="card">
+            <div class="card-head">
+              <h3>{t['hours.title']}</h3>
+              <span class="status" data-open-label={t['hours.openNow']} data-closed-label={t['hours.closedNow']}></span>
+            </div>
+            <table class="hours" data-hours={JSON.stringify(openingHours)}>
+              <tbody>
+                {week.map((h) => (
+                  <tr data-day={h.day}>
+                    <th scope="row">{t.days[h.day]}</th>
+                    <td>
+                      {h.slots.length
+                        ? h.slots.map(([a, b]) => <span class="slot">{a}–{b}</span>)
+                        : t['hours.closed']}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+
+          <div class="card">
+            <h3>{t['contact.title']}</h3>
+            <address>
+              {restaurant.address.line1}<br />
+              {restaurant.address.postalCode} {restaurant.address.city}<br />
+              {restaurant.address.country}
+            </address>
+            <p><a class="plain" href={`tel:${restaurant.phone}`}>{restaurant.phoneDisplay}</a></p>
+            <div class="contact-btns">
+              <a class="btn btn-primary" href={`tel:${restaurant.phone}`}>{t['contact.call']}</a>
+              <a class="btn" href={`https://wa.me/${restaurant.whatsapp}`} target="_blank" rel="noopener">{t['contact.whatsapp']}</a>
+              <a class="btn" href={restaurant.mapsUrl} target="_blank" rel="noopener">{t['contact.directions']}</a>
+            </div>
+          </div>
+
+          <div class="card">
+            <h3>{t['services.title']}</h3>
+            <p>{t['services.list']}</p>
+            <h3 class="mt">{t['payments.title']}</h3>
+            <p>{t['payments.list']}</p>
+          </div>
+        </div>
+
+        <div class="book-band center on-wine">
+          <h2>{t['cta.book']}</h2>
+          <div class="sittings">
+            {sittings.map((m) => (
+              <div>
+                <h3 class="script">{m.name}</h3>
+                <p>{m.days}<br />{m.time}</p>
+              </div>
+            ))}
+          </div>
+          <button class="btn btn-invert" data-open-booking>{t['cta.book']}</button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer on-wine">
+    <div class="wrap footer-inner">
+      <img class="footer-logo" src={withBase('/logo.svg')} alt={restaurant.fullName} width="528" height="592" loading="lazy" />
+      <nav>
+        <a href={restaurant.instagram} target="_blank" rel="noopener">Instagram</a>
+        <a href={restaurant.complaintsBookUrl} target="_blank" rel="noopener">{t['footer.complaints']}</a>
+        <a href="#">{t['footer.privacy']}</a>
+      </nav>
+      <p class="copy">© {year} Abilito Restaurante. {t['footer.rights']}</p>
+    </div>
+  </footer>
+
+  <BookingDialog lang={lang} />
+</Layout>
+
+<script>
+  // Mobile nav
+  const toggle = document.querySelector<HTMLButtonElement>('.nav-toggle')!;
+  const nav = document.getElementById('site-nav')!;
+  toggle.addEventListener('click', () => {
+    const open = nav.classList.toggle('open');
+    toggle.setAttribute('aria-expanded', String(open));
+  });
+  nav.querySelectorAll('a[href^="#"]').forEach((a) =>
+    a.addEventListener('click', () => {
+      nav.classList.remove('open');
+      toggle.setAttribute('aria-expanded', 'false');
+    }),
+  );
+
+  // Let each branch grow once, when it comes into view
+  const io = new IntersectionObserver((entries) => {
+    for (const e of entries) {
+      if (!e.isIntersecting) continue;
+      e.target.classList.add('in');
+      io.unobserve(e.target);
+    }
+  }, { threshold: 0.25 });
+  document.querySelectorAll('.grow').forEach((el) => io.observe(el));
+
+  // Lisbon "now"
+  const parts = new Intl.DateTimeFormat('en-GB', {
+    timeZone: 'Europe/Lisbon', weekday: 'short', hour: '2-digit', minute: '2-digit',
+    year: 'numeric', month: '2-digit', day: '2-digit', hour12: false,
+  }).formatToParts(new Date());
+  const get = (t: string) => parts.find((p) => p.type === t)!.value;
+  const today = `${get('year')}-${get('month')}-${get('day')}`;
+  const dayIdx = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].indexOf(get('weekday'));
+  const nowHM = `${get('hour')}:${get('minute')}`;
+
+  // Announcement bar: only between from/until
+  const ann = document.querySelector<HTMLElement>('.announce');
+  if (ann && (today < ann.dataset.from! || today > ann.dataset.until!)) ann.remove();
+
+  // Highlight today + open/closed status
+  const table = document.querySelector<HTMLElement>('.hours')!;
+  const hours: { day: number; slots: [string, string][] }[] = JSON.parse(table.dataset.hours!);
+  table.querySelector(`tr[data-day="${dayIdx}"]`)?.classList.add('today');
+  const isOpen = hours.find((h) => h.day === dayIdx)?.slots.some(([a, b]) => nowHM >= a && nowHM < b);
+  const status = document.querySelector<HTMLElement>('.status')!;
+  status.textContent = isOpen ? status.dataset.openLabel! : status.dataset.closedLabel!;
+  status.classList.add(isOpen ? 'is-open' : 'is-closed');
+</script>
+
+<style>
+  .on-wine { background: var(--wine); color: var(--white); }
+  .on-wine .rule { color: var(--white); }
+
+  .announce { background: var(--wine); color: var(--white); font-size: .9rem; }
+  .announce p { margin-block: 0; padding: .55rem 0; text-align: center; }
+
+  /* Header */
+  .site-header { position: sticky; top: 0; z-index: 50; background: var(--cream); color: var(--wine); border-bottom: 1px solid var(--line); }
+  .header-inner { display: flex; align-items: center; gap: 1.8rem; height: var(--header-h); }
+  .brand { margin-right: auto; }
+  .brand img { height: 4.2rem; width: auto; max-width: none; }
+  .site-nav { display: flex; align-items: center; gap: 1.8rem; }
+  .site-nav > a { position: relative; padding: .5rem 0; text-decoration: none; }
+  .site-nav > a::after { content: ''; position: absolute; left: 0; right: 0; bottom: 2px; height: 1px; background: currentColor; transform: scaleX(0); transition: transform .2s ease-out; }
+  .site-nav > a:hover::after { transform: scaleX(1); }
+  .lang-switch { display: flex; }
+  .lang-switch a { display: grid; place-items: center; min-width: 2.75rem; min-height: 2.75rem; text-decoration: none; }
+  .lang-switch a + a { border-left: 1px solid var(--wine); }
+  .lang-switch a[aria-current] { font-weight: 600; text-decoration: underline; text-underline-offset: .4em; text-decoration-thickness: 2px; }
+  .nav-toggle { display: none; }
+
+  @media (max-width: 1020px) {
+    .header-inner { gap: .6rem; }
+    .brand img { height: clamp(2.5rem, 13vw, 3.4rem); }
+    .nav-toggle { display: grid; gap: 6px; place-content: center; width: 2.75rem; height: 2.75rem; padding: 0; background: none; border: 0; color: inherit; cursor: pointer; }
+    .nav-toggle span { display: block; width: 24px; height: 1.5px; background: currentColor; transition: transform .2s ease-out; }
+    .nav-toggle[aria-expanded='true'] span:first-child { transform: translateY(3.75px) rotate(45deg); }
+    .nav-toggle[aria-expanded='true'] span:last-child { transform: translateY(-3.75px) rotate(-45deg); }
+    .site-nav {
+      display: none; position: absolute; top: 100%; left: 0; right: 0;
+      flex-direction: column; gap: 1rem; padding: 1.5rem 1.5rem 2.2rem;
+      background: var(--cream); border-block: 1px solid var(--line);
+    }
+    .site-nav.open { display: flex; }
+  }
+
+  /* Hero */
+  .hero { display: grid; grid-template-columns: 53fr 47fr; min-height: clamp(34rem, calc(100svh - var(--header-h)), 52rem); color: var(--cream); }
+  .hero-text {
+    --branch: min(23vw, 21rem);
+    position: relative; isolation: isolate; overflow: clip;
+    display: flex; flex-direction: column; justify-content: center;
+    /* left edge lines up with the logo; the bottom strip is reserved for the branch */
+    padding: 3.5rem clamp(1.5rem, 4vw, 4rem) calc(var(--branch) * .93 + 1.5rem) max(1.5rem, (100vw - 1120px) / 2);
+  }
+  .hero-art { position: absolute; z-index: -1; left: 0; bottom: 0; width: var(--branch); }
+  .hero h1 { font-size: clamp(2.7rem, 5vw, 4.9rem); }
+  .hero .lead { max-width: 42ch; margin: 1.8rem 0 2.2rem; font-size: 1.15rem; }
+  .hero-ctas { display: flex; gap: 1rem; flex-wrap: wrap; }
+  .hero .btn-invert { background: var(--cream); border-color: var(--cream); }
+  .hero-photo { position: relative; display: block; min-height: 0; }
+  .hero-photo :global(img) { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+
+  /* Photo placeholders, until the real photos arrive */
+  .photo-ph {
+    display: grid; place-items: center; aspect-ratio: 4 / 5;
+    background: #efe3d8; color: var(--muted); font-size: .85rem;
+  }
+
+  /* About */
+  .about-grid { width: min(1000px, 100% - 3rem); display: grid; grid-template-columns: 1fr 1.1fr; gap: clamp(2.5rem, 6vw, 5rem); align-items: center; }
+  .about-art { position: relative; }
+  /* Sprig in the left margin, ending 1rem before the photo; its stem may run off the page edge */
+  .about-leaves {
+    --margin: calc((100% - 1000px) / 2);
+    --size: clamp(8rem, var(--margin) + 2rem, 13rem);
+    position: absolute; top: 50%; translate: 0 -50%;
+    left: calc(var(--margin) - 1rem - var(--size)); width: var(--size); color: var(--wine);
+  }
+  .about p { max-width: 52ch; }
+  /* Two tilted fish with waves under each; positions are % so it scales down on phones */
+  .fishes { position: relative; aspect-ratio: 2; max-width: 30rem; margin-top: 2rem; color: var(--wine); }
+  .fishes :global(.art) { position: absolute; }
+  .fish-a { width: 55%; right: 0; top: 4%; rotate: -10deg; }
+  .wave-a { width: 26%; right: 10%; top: 40%; }
+  .fish-b { width: 50%; left: 0; top: 46%; rotate: -8deg; }
+  .wave-b { width: 30%; left: 14%; top: 82%; }
+
+  /* Menu */
+  .menu { background: var(--white); padding-bottom: clamp(9rem, 16vw, 12rem); }
+  .menu-olive { position: absolute; z-index: -1; top: 1.5rem; right: 0; width: min(25vw, 310px); color: var(--wine); opacity: .8; }
+  .menu-rosemary { position: absolute; z-index: -1; left: 1rem; bottom: 1.5rem; width: min(22vw, 230px); color: var(--wine); opacity: .8; }
+  .menu-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 3rem 5rem; margin-top: 3rem; }
+  .menu-cat h3 { font-size: 2rem; color: var(--wine); margin-bottom: 1rem; padding-bottom: .5rem; border-bottom: 1px solid var(--wine); }
+  .menu-cat ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 1.1rem; }
+  .dish-line { display: flex; align-items: baseline; gap: .6rem; }
+  .dish-name { font-family: var(--serif); font-size: 1.35rem; line-height: 1.25; font-weight: 600; }
+  .dots { flex: 1; min-width: 1rem; border-bottom: 1px dotted var(--muted); transform: translateY(-.3rem); }
+  .dish-price { font-size: 1.05rem; font-variant-numeric: tabular-nums; color: var(--wine); white-space: nowrap; }
+  .dish-desc { margin: .1rem 0 0; font-size: .95rem; color: var(--muted); }
+  .menu-note { margin: 3rem 0 0; font-size: .9rem; color: var(--muted); }
+
+  /* Gallery: the steak fills the two cells left free in the last row */
+  .gallery-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1rem; margin-top: 3rem; }
+  .gallery-grid .photo-ph { aspect-ratio: 1; }
+  .gallery-grid .g0 { grid-row: span 2; aspect-ratio: auto; }
+  .gallery-grid .g1, .gallery-grid .g4 { background: var(--wine); color: var(--white); }
+  .gallery-steak { grid-column: span 2; place-self: center; width: min(70%, 420px); color: var(--wine); }
+  .gallery-cta { margin-top: 2.5rem; color: var(--wine); }
+
+  /* Visit */
+  .visit { background: var(--white); }
+  .visit-branch { position: absolute; z-index: -1; top: 0; left: 0; width: min(25vw, 300px); color: var(--wine); opacity: .8; transform: scaleX(-1); }
+  .visit-grid { display: grid; grid-template-columns: 1.15fr 1fr 1fr; gap: 1.5rem; margin-top: 3.5rem; }
+  .card { background: var(--cream); padding: 2rem; }
+  .card h3 { font-size: 1.7rem; color: var(--wine); margin-bottom: 1rem; }
+  .card h3.mt { margin-top: 1.6rem; }
+  .card p, .card address { font-style: normal; margin: 0 0 1rem; }
+  .card-head { display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; }
+  .status { padding: .2rem .7rem; font-size: .85rem; white-space: nowrap; border: 1px solid var(--wine); color: var(--wine); }
+  .status:empty { display: none; }
+  .status.is-open { background: var(--wine); color: var(--white); }
+  .hours { width: 100%; border-collapse: collapse; font-size: .95rem; font-variant-numeric: tabular-nums; }
+  .hours th { text-align: left; font-weight: 400; padding: .45rem 0; }
+  .hours td { text-align: right; }
+  .slot { display: inline-block; margin-left: .9em; white-space: nowrap; }
+  .hours tr { border-bottom: 1px solid var(--line); }
+  .hours tr.today { color: var(--wine); font-weight: 600; }
+  .hours tr.today th { font-weight: 600; }
+  .plain { text-decoration: none; font-size: 1.2rem; font-variant-numeric: tabular-nums; }
+  .contact-btns { display: flex; flex-wrap: wrap; gap: .6rem; color: var(--wine); }
+  .contact-btns .btn { padding-inline: 1.1rem; }
+
+  .book-band { margin-top: 4rem; padding: 3rem 1.5rem 3.5rem; }
+  .book-band h2 { font-size: clamp(2rem, 4vw, 2.8rem); }
+  .sittings { display: flex; justify-content: center; flex-wrap: wrap; gap: 1.5rem clamp(3rem, 10vw, 8rem); margin: 1.5rem 0 2.2rem; }
+  .script { font: 400 clamp(4.6rem, 9vw, 6rem)/1.2 var(--script); }
+  .book-band p { margin: .4rem 0 0; font-size: 1.1rem; font-variant-numeric: tabular-nums; }
+
+  /* Footer */
+  .site-footer { padding: 3.5rem 0; font-size: .95rem; }
+  .footer-inner { display: grid; gap: 1.6rem; justify-items: center; text-align: center; }
+  .footer-logo { height: 9rem; width: auto; }
+  .site-footer nav { display: flex; gap: .4rem 1.6rem; flex-wrap: wrap; justify-content: center; }
+  .site-footer nav a { padding: .5rem 0; text-underline-offset: .3em; text-decoration-thickness: 1px; }
+  .copy { margin: 0; font-size: .85rem; }
+
+  @media (max-width: 860px) {
+    .hero { grid-template-columns: 1fr; min-height: 0; }
+    .hero-text { --branch: 9rem; padding: 3rem 1.5rem 9rem; }
+    .hero-photo { aspect-ratio: 1; max-height: 34rem; width: 100%; }
+  }
+
+  /* Without a wide side margin the sprig would touch the photo, so it moves under it */
+  @media (max-width: 1240px) {
+    .about-leaves { top: auto; bottom: 0; translate: none; left: -1rem; width: 8rem; }
+    .about { padding-bottom: 8rem; }
+  }
+
+  @media (max-width: 960px) { .visit-grid { grid-template-columns: 1fr; } }
+
+  @media (max-width: 760px) {
+    /* Art gets its own strip of space instead of sharing it with text */
+    .about-grid, .menu-grid { grid-template-columns: 1fr; }
+    .about-art { max-width: 340px; }
+    .menu, .visit { padding-top: 10.5rem; }
+    .menu-olive { top: 1rem; width: 10.5rem; }
+    .visit-branch { width: 9rem; }
+    .menu { padding-bottom: 9.5rem; }
+    .menu-rosemary { width: 8.5rem; }
+    .card { padding: 1.5rem; }
+  }
+  @media (max-width: 640px) {
+    .gallery-grid { grid-template-columns: repeat(2, 1fr); }
+    .gallery-grid .g0 { grid-row: auto; aspect-ratio: 1; }
+  }
+</style>

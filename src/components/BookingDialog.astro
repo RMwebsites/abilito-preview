@@ -1,0 +1,68 @@
+---
+// Wraps the restaurant's existing DISH reservation widget in our own branded dialog.
+import { ui, type Lang } from '../i18n/ui';
+import { restaurant } from '../data/restaurant';
+
+interface Props { lang: Lang }
+const { lang } = Astro.props;
+const t = ui[lang];
+
+const id = restaurant.dishWidgetId;
+const params = new URLSearchParams({
+  eid: id,
+  tagid: `hors-${id}`,
+  width: '100%',
+  height: '500',
+  lang,
+  foregroundColor: '#2f0d0e',
+  backgroundColor: '#ffffff',
+  linkColor: '#501517',
+  errorColor: '#a3201f',
+  primaryButtonForegroundColor: '#ffffff',
+  primaryButtonBackgroundColor: '#501517',
+  secondaryButtonForegroundColor: '#501517',
+  secondaryButtonBackgroundColor: '#ffffff',
+});
+const widgetUrl = `https://reservation.dish.co/widget/${id}?${params}`;
+---
+
+<dialog class="booking" aria-labelledby="booking-title">
+  <div class="booking-head on-wine">
+    <h2 id="booking-title">{t['booking.title']}</h2>
+    <button class="close" data-close-booking aria-label={t['booking.close']}>×</button>
+  </div>
+  <iframe data-src={widgetUrl} title={t['booking.title']} ></iframe>
+</dialog>
+
+<script>
+  const dialog = document.querySelector<HTMLDialogElement>('dialog.booking')!;
+  const frame = dialog.querySelector('iframe')!;
+  document.querySelectorAll('[data-open-booking]').forEach((b) =>
+    b.addEventListener('click', () => {
+      if (!frame.src) frame.src = frame.dataset.src!; // load DISH only when needed
+      dialog.showModal();
+    }),
+  );
+  dialog.querySelector('[data-close-booking]')!.addEventListener('click', () => dialog.close());
+  // click on backdrop closes
+  dialog.addEventListener('click', (e) => { if (e.target === dialog) dialog.close(); });
+</script>
+
+<style>
+  .booking {
+    width: min(560px, 100% - 2rem);
+    padding: 0;
+    border: 0;
+    background: var(--white);
+  }
+  .booking[open] { animation: booking-in .18s ease-out; }
+  @keyframes booking-in { from { opacity: 0; transform: translateY(8px); } }
+  .booking::backdrop { background: rgb(47 13 14 / .75); }
+  .booking-head {
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 1.1rem 1.4rem; background: var(--wine); color: var(--white);
+  }
+  .booking-head h2 { font-size: 1.8rem; }
+  .close { width: 2.75rem; height: 2.75rem; background: none; border: 0; color: inherit; font-size: 2rem; line-height: 1; cursor: pointer; }
+  iframe { display: block; width: 100%; height: 520px; border: 0; }
+</style>
