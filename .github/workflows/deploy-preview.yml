@@ -26,10 +26,15 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
+      # The address follows the account name automatically (lowercase, as GitHub serves it),
+      # so renaming the account only needs a re-run of this workflow.
+      - name: Work out the Pages address
+        run: |
+          owner='${{ github.repository_owner }}'
+          echo "SITE_URL=https://${owner,,}.github.io" >> "$GITHUB_ENV"
+          echo "BASE_PATH=/${{ github.event.repository.name }}" >> "$GITHUB_ENV"
       - run: npm run build
         env:
-          SITE_URL: https://${{ github.repository_owner }}.github.io
-          BASE_PATH: /${{ github.event.repository.name }}
           PUBLIC_NOINDEX: 'true'
       - uses: actions/upload-pages-artifact@v3
         with:
